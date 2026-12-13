@@ -29,6 +29,7 @@ SUPPORT_CONTACT = "+91 96694 40778"
 TRIAL_LINK_TEMPLATES = {"en": {"name": "dsa_trial_link_utility", "language": "en"},
                         "hi": {"name": "dsa_trial_link_utility_hi", "language": "hi"}}
 
+VSL_URL = "https://lp.dsamanagement.tech/vsl-landing-page"
 VIDEO_BLOCK_EN = f"▶️ English: {VIDEO_EN}\n▶️ Hindi: {VIDEO_HI}"
 VIDEO_BLOCK_HI = f"▶️ हिंदी: {VIDEO_HI}\n▶️ English: {VIDEO_EN}"
 
@@ -96,8 +97,8 @@ for L in ("en", "hi"):
       next_node_key=team)
 
     # Any other text at the welcome → fallback (+video), then the welcome once more
-    FB_TEXT = t(f"Thanks! {{{{agent_intro}}}} will get back to you shortly. Meanwhile, here's a 2-min video that answers most questions 👇\n{V}",
-                f"धन्यवाद! {{{{agent_intro}}}} जल्द ही आपसे संपर्क करेंगे। तब तक ये 2-min video देखिए, इसमें ज़्यादातर सवालों के जवाब हैं 👇\n{V}")
+    FB_TEXT = t(f"Thanks! {{{{agent_intro}}}} will get back to you shortly. Meanwhile, watch how DSAs double their loan files from old customers, without buying new leads 👇\n▶️ {VSL_URL}",
+                f"धन्यवाद! {{{{agent_intro}}}} जल्द ही आपसे संपर्क करेंगे। तब तक ये video देखिए: पुराने ग्राहकों से लोन फ़ाइलें डबल कैसे करें, बिना नए लीड्स ख़रीदे 👇\n▶️ {VSL_URL}")
     FB_ACTIONS = [A(type="assign"), A(type="add_tag", tag="Question"),
                   A(type="notify_agent", title="❓ Question from {{contact_name}}", body="Reply as soon as you can"),
                   A(type="mark_fallback_replied")]

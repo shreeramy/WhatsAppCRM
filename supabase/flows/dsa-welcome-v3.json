@@ -421,7 +421,7 @@
       "node_type": "send_message",
       "config": {
         "lang": "en",
-        "text": "Thanks! {{agent_intro}} will get back to you shortly. Meanwhile, here's a 2-min video that answers most questions 👇\n▶️ English: https://www.youtube.com/watch?v=UOop21nMpEU\n▶️ Hindi: https://www.youtube.com/watch?v=YRvlkmQ7XD4",
+        "text": "Thanks! {{agent_intro}} will get back to you shortly. Meanwhile, watch how DSAs double their loan files from old customers, without buying new leads 👇\n▶️ https://lp.dsamanagement.tech/vsl-landing-page",
         "actions": [
           {
             "type": "assign"
@@ -449,7 +449,7 @@
       "config": {
         "lang": "en",
         "terminal": true,
-        "text": "Thanks! {{agent_intro}} will get back to you shortly. Meanwhile, here's a 2-min video that answers most questions 👇\n▶️ English: https://www.youtube.com/watch?v=UOop21nMpEU\n▶️ Hindi: https://www.youtube.com/watch?v=YRvlkmQ7XD4",
+        "text": "Thanks! {{agent_intro}} will get back to you shortly. Meanwhile, watch how DSAs double their loan files from old customers, without buying new leads 👇\n▶️ https://lp.dsamanagement.tech/vsl-landing-page",
         "actions": [
           {
             "type": "assign"
@@ -1665,7 +1665,7 @@
       "node_type": "send_message",
       "config": {
         "lang": "hi",
-        "text": "धन्यवाद! {{agent_intro}} जल्द ही आपसे संपर्क करेंगे। तब तक ये 2-min video देखिए, इसमें ज़्यादातर सवालों के जवाब हैं 👇\n▶️ हिंदी: https://www.youtube.com/watch?v=YRvlkmQ7XD4\n▶️ English: https://www.youtube.com/watch?v=UOop21nMpEU",
+        "text": "धन्यवाद! {{agent_intro}} जल्द ही आपसे संपर्क करेंगे। तब तक ये video देखिए: पुराने ग्राहकों से लोन फ़ाइलें डबल कैसे करें, बिना नए लीड्स ख़रीदे 👇\n▶️ https://lp.dsamanagement.tech/vsl-landing-page",
         "actions": [
           {
             "type": "assign"
@@ -1693,7 +1693,7 @@
       "config": {
         "lang": "hi",
         "terminal": true,
-        "text": "धन्यवाद! {{agent_intro}} जल्द ही आपसे संपर्क करेंगे। तब तक ये 2-min video देखिए, इसमें ज़्यादातर सवालों के जवाब हैं 👇\n▶️ हिंदी: https://www.youtube.com/watch?v=YRvlkmQ7XD4\n▶️ English: https://www.youtube.com/watch?v=UOop21nMpEU",
+        "text": "धन्यवाद! {{agent_intro}} जल्द ही आपसे संपर्क करेंगे। तब तक ये video देखिए: पुराने ग्राहकों से लोन फ़ाइलें डबल कैसे करें, बिना नए लीड्स ख़रीदे 👇\n▶️ https://lp.dsamanagement.tech/vsl-landing-page",
         "actions": [
           {
             "type": "assign"
