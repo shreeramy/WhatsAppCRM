@@ -54,6 +54,28 @@
         "language": "hi"
       }
     },
+    "sales_contact": {
+      "day_start": "09:00",
+      "day_end": "21:00",
+      "send_at": "09:00",
+      "delay_minutes": 1,
+      "name": {
+        "en": "Pavan",
+        "hi": "पवन"
+      },
+      "phone": "+91 XXXXX XXXXX",
+      "test_only": true,
+      "nodes": {
+        "day": {
+          "en": "sales_day",
+          "hi": "h_sales_day"
+        },
+        "morning": {
+          "en": "sales_morning",
+          "hi": "h_sales_morning"
+        }
+      }
+    },
     "agent_intro": {
       "en": {
         "named": "{{name}} from our team",
@@ -578,6 +600,9 @@
             },
             "delay_minutes": 120,
             "capped": true
+          },
+          {
+            "type": "schedule_sales_contact"
           }
         ]
       }
@@ -623,8 +648,31 @@
             },
             "delay_minutes": 120,
             "capped": true
+          },
+          {
+            "type": "schedule_sales_contact"
           }
         ]
+      }
+    },
+    {
+      "node_key": "sales_day",
+      "node_type": "send_message",
+      "config": {
+        "lang": "en",
+        "terminal": true,
+        "text": "📞 For any questions or help with setup, call {{sales_name}} from our team: {{sales_phone}}\n{{sales_name}} will guide you personally.",
+        "reachable_via": "settings.sales_contact"
+      }
+    },
+    {
+      "node_key": "sales_morning",
+      "node_type": "send_message",
+      "config": {
+        "lang": "en",
+        "terminal": true,
+        "text": "Good morning 🙏 You wanted to know more about DSA Management.\n📞 Call {{sales_name}} from our team: {{sales_phone}}\n{{sales_name}} will answer all your questions and help you get started.",
+        "reachable_via": "settings.sales_contact"
       }
     },
     {
@@ -1822,6 +1870,9 @@
             },
             "delay_minutes": 120,
             "capped": true
+          },
+          {
+            "type": "schedule_sales_contact"
           }
         ]
       }
@@ -1867,8 +1918,31 @@
             },
             "delay_minutes": 120,
             "capped": true
+          },
+          {
+            "type": "schedule_sales_contact"
           }
         ]
+      }
+    },
+    {
+      "node_key": "h_sales_day",
+      "node_type": "send_message",
+      "config": {
+        "lang": "hi",
+        "terminal": true,
+        "text": "📞 कोई भी सवाल हो या setup में मदद चाहिए, तो हमारी team से {{sales_name}} को call करें: {{sales_phone}}\nवो आपको personally guide करेंगे।",
+        "reachable_via": "settings.sales_contact"
+      }
+    },
+    {
+      "node_key": "h_sales_morning",
+      "node_type": "send_message",
+      "config": {
+        "lang": "hi",
+        "terminal": true,
+        "text": "सुप्रभात 🙏 आपने DSA Management के बारे में जानकारी चाही थी।\n📞 हमारी team से {{sales_name}} को call करें: {{sales_phone}}\nवो आपके सारे सवालों का जवाब देंगे और शुरुआत में मदद करेंगे।",
+        "reachable_via": "settings.sales_contact"
       }
     },
     {

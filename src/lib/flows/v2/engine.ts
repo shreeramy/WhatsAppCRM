@@ -65,6 +65,7 @@ import {
   canSendNudge,
   computeListSlots,
   demoReminderDue,
+  salesContactDue,
   shiftOutOfQuietHours,
   tagMatches,
   type ListSlotConfig,
@@ -86,6 +87,8 @@ export type V2Action =
   | { type: "create_follow_up"; kind: "demo" | "call"; title: string }
   | { type: "notify_agent"; title: string; body?: string }
   | { type: "flag_hot" }
+  /** settings.sales_contact: salesperson's number, now (day) or next morning. */
+  | { type: "schedule_sales_contact" }
   | {
       type: "schedule_nudge";
       nodes: Partial<Record<V2Lang, string>>;
@@ -1010,6 +1013,8 @@ async function textValues(ctx: Ctx, run: FlowRunRow, template = "{{agent_first_n
     contact_name: ctx.contact.name ?? ctx.contact.phone,
     plan: (run.vars?.plan as string | undefined) ?? null,
     plan_label: (run.vars?.plan_label as string | undefined) ?? null,
+    sales_name: ctx.settings.sales_contact?.name[lang] ?? ctx.settings.sales_contact?.name.en ?? null,
+    sales_phone: ctx.settings.sales_contact?.phone ?? null,
   };
   // Two lookups only when the text actually names the agent.
   if (!/\{\{\s*agent_(first_name|intro)/.test(template)) {
@@ -1578,6 +1583,39 @@ async function executeAction(ctx: Ctx, run: FlowRunRow, action: V2Action): Promi
       if (error) throw new Error(`schedule nudge: ${error.message}`);
       return `nudge ${node} at ${due.toISOString()}`;
     }
+    case "schedule_sales_contact": {
+      const sc = settings.sales_contact;
+      if (!sc) return "no sales contact configured";
+      if (sc.test_only && !ctx.isTest) return "sales contact is in test mode";
+      // One hand-over per lead, ever (a re-qualified lead isn't messaged twice).
+      const { count } = await db
+        .from("flow_scheduled_jobs")
+        .select("id", { count: "exact", head: true })
+        .eq("contact_id", ctx.contact.id)
+        .eq("kind", "nudge")
+        .filter("actions->>sales", "eq", "true");
+      if ((count ?? 0) > 0) return "sales contact already scheduled for this lead";
+      const lang = runLang(run);
+      const { due, phase } = salesContactDue(
+        ctx.now, settings.working_hours.timezone, sc.day_start, sc.day_end, sc.send_at, sc.delay_minutes,
+      );
+      const node = sc.nodes[phase][lang] ?? sc.nodes[phase].en;
+      if (!node) throw new Error("No sales contact node for this language");
+      const { error } = await db.from("flow_scheduled_jobs").insert({
+        account_id: ctx.accountId,
+        flow_id: ctx.flow.id,
+        run_id: run.id,
+        contact_id: ctx.contact.id,
+        conversation_id: ctx.conversationId,
+        kind: "nudge",
+        node_key: node,
+        actions: { sales: true },
+        cancel_on: [],
+        due_at: due.toISOString(),
+      });
+      if (error) throw new Error(`schedule sales contact: ${error.message}`);
+      return `sales contact ${node} (${phase}) at ${due.toISOString()}`;
+    }
     case "schedule_auto_close": {
       const due = new Date(ctx.now.getTime() + action.hours * 3600 * 1000);
       const { error } = await db.from("flow_scheduled_jobs").insert({
@@ -1789,7 +1827,26 @@ async function processJob(db: Db, job: JobRow): Promise<{ status: string; result
     return { status: "done", result: `no reply — ran ${actions.map((a) => a.type).join(", ")}` };
   }
 
-  const meta = (job.actions ?? {}) as unknown as { capped?: boolean; slot_start?: string; slot_long?: string };
+  const meta = (job.actions ?? {}) as unknown as { capped?: boolean; sales?: boolean; slot_start?: string; slot_long?: string };
+
+  if (job.kind === "nudge" && meta.sales) {
+    // A side message: sent as-is, the lead stays where they are in the flow.
+    const node = ctx.nodes.get(job.node_key ?? "");
+    if (!node) return { status: "skipped", result: `node ${job.node_key} not found` };
+    const { data: lastIn } = await db
+      .from("messages")
+      .select("created_at")
+      .eq("conversation_id", job.conversation_id)
+      .eq("sender_type", "customer")
+      .order("created_at", { ascending: false })
+      .limit(1);
+    const last = ((lastIn ?? []) as Array<{ created_at: string }>)[0];
+    if (!last || ctx.now.getTime() - Date.parse(last.created_at) >= 24 * 3600 * 1000) {
+      return { status: "skipped", result: "24h window closed" };
+    }
+    const ok = await sendText(ctx, run, node, (node.config ?? {}) as V2NodeConfig);
+    return ok ? { status: "done", result: `sent ${job.node_key} (sales contact)` } : { status: "failed", result: "send failed" };
+  }
 
   if (job.kind === "reminder") {
     // Only for the booking that's still active (a moved demo has its own reminder).

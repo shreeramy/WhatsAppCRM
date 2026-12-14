@@ -146,6 +146,24 @@ export interface V2Settings {
     followups?: Record<string, string>;
     followup_after_hours?: number;
   };
+  /**
+   * Sales hand-over once a lead is qualified (DSA + team size): a side
+   * message with the salesperson's number. Between day_start and day_end
+   * (local) it goes `delay_minutes` later; otherwise at `send_at` next.
+   * The message is sent without moving the lead's place in the flow.
+   */
+  sales_contact?: {
+    day_start: string;
+    day_end: string;
+    send_at: string;
+    delay_minutes: number;
+    /** {{sales_name}} / {{sales_phone}} in the node text. */
+    name: Partial<Record<V2Lang, string>>;
+    phone: string;
+    nodes: { day: Partial<Record<V2Lang, string>>; morning: Partial<Record<V2Lang, string>> };
+    /** Only test contacts get it (try it before going live). */
+    test_only?: boolean;
+  };
   /** Max bookings per demo slot (list-mode slot pickers). */
   slot_capacity?: number;
   /** Taps on these steps while a future demo is booked go to `redirect` instead. */

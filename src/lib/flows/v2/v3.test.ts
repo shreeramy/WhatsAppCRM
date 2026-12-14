@@ -5,6 +5,7 @@ import {
   computeListSlots,
   demoReminderDue,
   pauseBlocks,
+  salesContactDue,
   shiftOutOfQuietHours,
   slotRange,
   tagMatches,
@@ -138,5 +139,28 @@ describe("which flow handles a contact (test first, then newest live)", () => {
   it("switching v3 to live takes over; back to test rolls back", () => {
     expect(pickBundle([v2, mk("v3", "live", "2026-10-18T00:00:00Z")], "919876543210")?.flow.id).toBe("v3");
     expect(pickBundle([v2, mk("v3", "test", "2026-10-18T00:00:00Z")], "919876543210")?.flow.id).toBe("v2");
+  });
+});
+
+describe("salesContactDue", () => {
+  const tz = "Asia/Kolkata";
+  const at = (iso: string) => salesContactDue(new Date(iso), tz, "09:00", "21:00", "09:00", 1);
+  it("daytime: a minute later", () => {
+    const r = at("2026-12-14T08:30:00Z"); // 14:00 IST
+    expect(r.phase).toBe("day");
+    expect(r.due.toISOString()).toBe("2026-12-14T08:31:00.000Z");
+  });
+  it("late night: next morning 9 AM", () => {
+    const r = at("2026-12-14T17:00:00Z"); // 22:30 IST
+    expect(r.phase).toBe("morning");
+    expect(r.due.toISOString()).toBe("2026-12-15T03:30:00.000Z");
+  });
+  it("early morning: same morning 9 AM", () => {
+    const r = at("2026-12-14T00:30:00Z"); // 06:00 IST
+    expect(r.phase).toBe("morning");
+    expect(r.due.toISOString()).toBe("2026-12-14T03:30:00.000Z");
+  });
+  it("20:59 + 1 min lands at 21:00 → morning", () => {
+    expect(at("2026-12-14T15:29:00Z").phase).toBe("morning");
   });
 });

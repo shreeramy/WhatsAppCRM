@@ -37,6 +37,23 @@ export function shiftOutOfQuietHours(
   return zonedTime(base.year, base.month, base.day, hhmm(shiftTo), timezone);
 }
 
+/**
+ * Sales hand-over timing: `delay` minutes from now when that lands inside
+ * day_start–day_end (local), else the next `sendAt` ("morning" phase).
+ */
+export function salesContactDue(
+  now: Date,
+  timezone: string,
+  dayStart: string,
+  dayEnd: string,
+  sendAt: string,
+  delayMinutes: number,
+): { due: Date; phase: "day" | "morning" } {
+  const raw = new Date(now.getTime() + delayMinutes * 60000);
+  const due = shiftOutOfQuietHours(raw, timezone, dayEnd, dayStart, sendAt);
+  return { due, phase: due.getTime() === raw.getTime() ? "day" : "morning" };
+}
+
 // ------------------------------------------------------------
 // 30-minute demo slots (list message)
 // ------------------------------------------------------------

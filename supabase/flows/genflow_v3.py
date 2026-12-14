@@ -30,6 +30,14 @@ TRIAL_LINK_TEMPLATES = {"en": {"name": "dsa_trial_link_utility", "language": "en
                         "hi": {"name": "dsa_trial_link_utility_hi", "language": "hi"}}
 
 VSL_URL = "https://lp.dsamanagement.tech/vsl-landing-page"
+# Sales hand-over after the lead answers DSA + team size. 09:00–21:00 IST:
+# sent a minute later; otherwise the next morning at 09:00.
+SALES_NAME = {"en": "Pavan", "hi": "पवन"}
+SALES_PHONE = "+91 XXXXX XXXXX"  # TODO: Pavan's number from the owner
+SALES_CONTACT = {"day_start": "09:00", "day_end": "21:00", "send_at": "09:00", "delay_minutes": 1,
+                 "name": SALES_NAME, "phone": SALES_PHONE, "test_only": True,
+                 "nodes": {"day": {"en": "sales_day", "hi": "h_sales_day"},
+                           "morning": {"en": "sales_morning", "hi": "h_sales_morning"}}}
 VIDEO_BLOCK_EN = f"▶️ English: {VIDEO_EN}\n▶️ Hindi: {VIDEO_HI}"
 VIDEO_BLOCK_HI = f"▶️ हिंदी: {VIDEO_HI}\n▶️ English: {VIDEO_EN}"
 
@@ -125,12 +133,20 @@ for L in ("en", "hi"):
       text=t(f"Perfect, the Individual Plan fits you:\n\n💰 ₹{PRICE_SOLO}/month\n✅ Track every loan file & its status\n✅ Follow-up reminders, so no file slips away\n✅ Commission tracking\n\nTry it free for {TRIAL_DAYS} days, no payment needed 👇",
              f"आपके लिए Individual Plan सही रहेगा:\n\n💰 ₹{PRICE_SOLO}/महीना\n✅ हर loan file और उसका status track करें\n✅ Follow-up reminders, कोई file नहीं छूटेगी\n✅ Commission tracking\n\n{TRIAL_DAYS} दिन free में use करके देखिए, कोई payment नहीं 👇"),
       buttons=PLAN_BTNS(plan_a),
-      actions=[A(type="set_deal_value", value=PRICE_SOLO, plan="individual"), A(type="add_tag", tag="Price Sent"), NUDGE_P])
+      actions=[A(type="set_deal_value", value=PRICE_SOLO, plan="individual"), A(type="add_tag", tag="Price Sent"), NUDGE_P, A(type="schedule_sales_contact")])
     N(plan_b, "send_buttons", lang=L,
       text=t(f"For teams, we have the Team Plan:\n\n💰 ₹{PRICE_TEAM_M:,}/month 🔥 or ₹{PRICE_TEAM_Y:,}/year (save ₹{PRICE_TEAM_M*12-PRICE_TEAM_Y:,}, about 2 months free)\n\n✅ Everything in Individual\n✅ Assign files to team members\n✅ See every member's pipeline & follow-ups\n✅ Team performance reports\n\nTry it free for {TRIAL_DAYS} days, no payment needed 👇",
              f"Team के लिए हमारा Team Plan:\n\n💰 ₹{PRICE_TEAM_M:,}/महीना 🔥 या ₹{PRICE_TEAM_Y:,}/साल (₹{PRICE_TEAM_M*12-PRICE_TEAM_Y:,} की बचत, लगभग 2 महीने free)\n\n✅ Individual plan के सारे features\n✅ Team members को files assign करें\n✅ हर member की pipeline और follow-ups देखें\n✅ Team performance reports\n\n{TRIAL_DAYS} दिन free में use करके देखिए, कोई payment नहीं 👇"),
       buttons=PLAN_BTNS(plan_b),
-      actions=[A(type="set_deal_value", value=PRICE_TEAM_M, plan="team"), A(type="add_tag", tag="Price Sent"), NUDGE_P])
+      actions=[A(type="set_deal_value", value=PRICE_TEAM_M, plan="team"), A(type="add_tag", tag="Price Sent"), NUDGE_P, A(type="schedule_sales_contact")])
+
+    # Sales hand-over (side messages, sent by settings.sales_contact)
+    N(k("sales_day", "h_sales_day"), "send_message", lang=L, terminal=True,
+      text=t("📞 For any questions or help with setup, call {{sales_name}} from our team: {{sales_phone}}\n{{sales_name}} will guide you personally.",
+             "📞 कोई भी सवाल हो या setup में मदद चाहिए, तो हमारी team से {{sales_name}} को call करें: {{sales_phone}}\nवो आपको personally guide करेंगे।"), reachable_via="settings.sales_contact")
+    N(k("sales_morning", "h_sales_morning"), "send_message", lang=L, terminal=True,
+      text=t("Good morning 🙏 You wanted to know more about DSA Management.\n📞 Call {{sales_name}} from our team: {{sales_phone}}\n{{sales_name}} will answer all your questions and help you get started.",
+             "सुप्रभात 🙏 आपने DSA Management के बारे में जानकारी चाही थी।\n📞 हमारी team से {{sales_name}} को call करें: {{sales_phone}}\nवो आपके सारे सवालों का जवाब देंगे और शुरुआत में मदद करेंगे।"), reachable_via="settings.sales_contact")
 
     # Slot list (Change 6)
     N(slots, "send_buttons", lang=L,
@@ -353,6 +369,7 @@ settings = {
     "fallback_agent_name": {"en": "Our team", "hi": "हमारी team"},
     "support_contact": SUPPORT_CONTACT,
     "trial_link_templates": TRIAL_LINK_TEMPLATES,
+    "sales_contact": SALES_CONTACT,
     "agent_intro": {"en": {"named": "{{name}} from our team", "none": "Our team"},
                     "hi": {"named": "हमारी team से {{name}}", "none": "हमारी team"}},
     "taps_bypass_pause": True,
@@ -445,6 +462,8 @@ for k, v in nodes.items():
             for banned in ("30 minutes", "30 मिनट के अंदर", "10 am–7 pm", "10–11 am", "10–11 बजे"):
                 assert banned not in low, (k, banned)
 for tpl_node in settings["nudges"]["templates"]: assert tpl_node in keys, tpl_node
+for ph in settings["sales_contact"]["nodes"].values():
+    for n in ph.values(): assert n in keys and "{{sales_phone}}" in nodes[n]["config"]["text"], n
 for a_, b_ in settings["nudges"]["followups"].items(): assert a_ in keys and b_ in keys and b_ in settings["nudges"]["templates"], (a_, b_)
 for n in list(settings["entry_nodes"].values()) + list(settings["fallback_nodes"].values()) + list(settings["entry_fallback_nodes"].values()) + list(settings["booking_lock"]["redirect"].values()) + settings["booking_lock"]["nodes"]:
     assert n in keys, n
