@@ -1830,6 +1830,7 @@ async function processJob(db: Db, job: JobRow): Promise<{ status: string; result
   const meta = (job.actions ?? {}) as unknown as { capped?: boolean; sales?: boolean; slot_start?: string; slot_long?: string };
 
   if (job.kind === "nudge" && meta.sales) {
+    if (run.vars?.automation_stopped) return { status: "skipped", result: "automation stopped for this lead" };
     // A side message: sent as-is, the lead stays where they are in the flow.
     const node = ctx.nodes.get(job.node_key ?? "");
     if (!node) return { status: "skipped", result: `node ${job.node_key} not found` };

@@ -14,6 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # ---- business config -------------------------------------------------------
 V2_FLOW_ID = "fcca58b4-6445-492d-ae6a-5cd1d3261192"      # history
 V3_FLOW_ID = "58065faf-eff4-43fe-8ab0-898a8be68c17"      # demo-booking v3: stays live until this one goes live; rollback target
+TRIAL_FLOW_ID = "1e2f43ee-f1db-47da-9a0e-3f971727c33d"
 HEADER_IMG = "https://btmqhzkcgmmyouiaqbjs.supabase.co/storage/v1/object/public/flow-media/welcome/dsa-welcome-header.png"
 WEBINAR_WHEN_EN = "Thursday, 22 Oct at 9:00 AM"
 WEBINAR_WHEN_HI = "गुरुवार, 22 अक्टूबर, सुबह 9:00 बजे"
@@ -21,7 +22,8 @@ VIDEO_EN = "https://www.youtube.com/watch?v=UOop21nMpEU"
 VIDEO_HI = "https://www.youtube.com/watch?v=YRvlkmQ7XD4"
 REG_FORM = "https://docs.google.com/forms/d/e/1FAIpQLScMCX2Iv9h8VEvRF-sr0gUfVRQ9O3GQNbXQSAyUtN1QJpnHjg/viewform"
 PAY_FORM = "https://docs.google.com/forms/d/e/1FAIpQLSeyXBS5MrRFMi2Gs4L-CY83TORYC1Yen1y-YRaxKZIhDr12ng/viewform"
-PRICE_SOLO, PRICE_TEAM_M, PRICE_TEAM_Y = 600, 1397, 14400
+# Yearly plans only (no monthly plan is offered any more).
+PRICE_SOLO_Y, PRICE_TEAM_Y = 6000, 14400
 TRIAL_DAYS = 7
 SUPPORT_CONTACT = "+91 96694 40778"
 # Approved templates that send the trial link when the 24h window is closed
@@ -33,9 +35,9 @@ VSL_URL = "https://lp.dsamanagement.tech/vsl-landing-page"
 # Sales hand-over after the lead answers DSA + team size. 09:00–21:00 IST:
 # sent a minute later; otherwise the next morning at 09:00.
 SALES_NAME = {"en": "Pavan", "hi": "पवन"}
-SALES_PHONE = "+91 XXXXX XXXXX"  # TODO: Pavan's number from the owner
+SALES_PHONE = "+91 95735 38816"  # None = no hand-over message
 SALES_CONTACT = {"day_start": "09:00", "day_end": "21:00", "send_at": "09:00", "delay_minutes": 1,
-                 "name": SALES_NAME, "phone": SALES_PHONE, "test_only": True,
+                 "name": SALES_NAME, "phone": SALES_PHONE,
                  "nodes": {"day": {"en": "sales_day", "hi": "h_sales_day"},
                            "morning": {"en": "sales_morning", "hi": "h_sales_morning"}}}
 VIDEO_BLOCK_EN = f"▶️ English: {VIDEO_EN}\n▶️ Hindi: {VIDEO_HI}"
@@ -74,7 +76,7 @@ for L in ("en", "hi"):
     other, full, booked, rem = k("e_other","h_other"), k("e5_full","h5_full"), k("booked_en","h_booked"), k("rem_en","rem_hi")
     nw, nt, np_, ns = k("n_welcome","h_nw"), k("n_team","h_nt"), k("n_plan","h_np"), k("n_slot","h_ns")
     rr, e3r, rs, rt = k("ready_route","h_ready_route"), k("e3r","h3r"), k("r_solo","h_r_solo"), k("r_team","h_r_team")
-    pays, paym, payy = k("pay_solo","h_pay_solo"), k("pay_team_m","h_pay_team_m"), k("pay_team_y","h_pay_team_y")
+    pays, payy = k("pay_solo","h_pay_solo"), k("pay_team_y","h_pay_team_y")
     notn, lp, lc, lx, nothx, price = k("e_not","h_not"), k("lost_price","h_lost_price"), k("lost_crm","h_lost_crm"), k("lost_explore","h_lost_explore"), k("no_thanks","h_no_thanks"), k("price_en","price_hi")
     other_lang_welcome = k("h1", "e1")
     trial = k("e_trial", "h_trial")
@@ -100,8 +102,8 @@ for L in ("en", "hi"):
 
     # Price question at the welcome (Change 3) → price line, then team size
     N(price, "send_message", lang=L, reachable_via="settings.text_intents",
-      text=t(f"Plans start at ₹{PRICE_SOLO}/month for individuals and ₹{PRICE_TEAM_M:,}/month for teams.",
-             f"Plans ₹{PRICE_SOLO}/महीना (individual) और ₹{PRICE_TEAM_M:,}/महीना (team) से शुरू होते हैं।"),
+      text=t(f"Our yearly plans: ₹{PRICE_SOLO_Y:,}/year for individuals and ₹{PRICE_TEAM_Y:,}/year for teams.",
+             f"हमारे yearly plans: ₹{PRICE_SOLO_Y:,}/साल (individual) और ₹{PRICE_TEAM_Y:,}/साल (team)।"),
       next_node_key=team)
 
     # Any other text at the welcome → fallback (+video), then the welcome once more
@@ -130,15 +132,15 @@ for L in ("en", "hi"):
                            btn(f"v2.{n}", "call", t("Call me", "मुझे call करें"), call),
                            btn(f"v2.{n}", "video", t("Watch video first", "पहले video देखूँगा"), video)]
     N(plan_a, "send_buttons", lang=L,
-      text=t(f"Perfect, the Individual Plan fits you:\n\n💰 ₹{PRICE_SOLO}/month\n✅ Track every loan file & its status\n✅ Follow-up reminders, so no file slips away\n✅ Commission tracking\n\nTry it free for {TRIAL_DAYS} days, no payment needed 👇",
-             f"आपके लिए Individual Plan सही रहेगा:\n\n💰 ₹{PRICE_SOLO}/महीना\n✅ हर loan file और उसका status track करें\n✅ Follow-up reminders, कोई file नहीं छूटेगी\n✅ Commission tracking\n\n{TRIAL_DAYS} दिन free में use करके देखिए, कोई payment नहीं 👇"),
+      text=t(f"Perfect, the Individual Plan fits you:\n\n💰 ₹{PRICE_SOLO_Y:,}/year\n✅ Track every loan file & its status\n✅ Follow-up reminders, so no file slips away\n✅ Commission tracking\n\nTry it free for {TRIAL_DAYS} days, no payment needed 👇",
+             f"आपके लिए Individual Plan सही रहेगा:\n\n💰 ₹{PRICE_SOLO_Y:,}/साल\n✅ हर loan file और उसका status track करें\n✅ Follow-up reminders, कोई file नहीं छूटेगी\n✅ Commission tracking\n\n{TRIAL_DAYS} दिन free में use करके देखिए, कोई payment नहीं 👇"),
       buttons=PLAN_BTNS(plan_a),
-      actions=[A(type="set_deal_value", value=PRICE_SOLO, plan="individual"), A(type="add_tag", tag="Price Sent"), NUDGE_P, A(type="schedule_sales_contact")])
+      actions=[A(type="set_deal_value", value=PRICE_SOLO_Y, plan="individual"), A(type="add_tag", tag="Price Sent"), NUDGE_P, A(type="schedule_sales_contact")])
     N(plan_b, "send_buttons", lang=L,
-      text=t(f"For teams, we have the Team Plan:\n\n💰 ₹{PRICE_TEAM_M:,}/month 🔥 or ₹{PRICE_TEAM_Y:,}/year (save ₹{PRICE_TEAM_M*12-PRICE_TEAM_Y:,}, about 2 months free)\n\n✅ Everything in Individual\n✅ Assign files to team members\n✅ See every member's pipeline & follow-ups\n✅ Team performance reports\n\nTry it free for {TRIAL_DAYS} days, no payment needed 👇",
-             f"Team के लिए हमारा Team Plan:\n\n💰 ₹{PRICE_TEAM_M:,}/महीना 🔥 या ₹{PRICE_TEAM_Y:,}/साल (₹{PRICE_TEAM_M*12-PRICE_TEAM_Y:,} की बचत, लगभग 2 महीने free)\n\n✅ Individual plan के सारे features\n✅ Team members को files assign करें\n✅ हर member की pipeline और follow-ups देखें\n✅ Team performance reports\n\n{TRIAL_DAYS} दिन free में use करके देखिए, कोई payment नहीं 👇"),
+      text=t(f"For teams, we have the Team Plan:\n\n💰 ₹{PRICE_TEAM_Y:,}/year\n\n✅ Everything in Individual\n✅ Assign files to team members\n✅ See every member's pipeline & follow-ups\n✅ Team performance reports\n\nTry it free for {TRIAL_DAYS} days, no payment needed 👇",
+             f"Team के लिए हमारा Team Plan:\n\n💰 ₹{PRICE_TEAM_Y:,}/साल\n\n✅ Individual plan के सारे features\n✅ Team members को files assign करें\n✅ हर member की pipeline और follow-ups देखें\n✅ Team performance reports\n\n{TRIAL_DAYS} दिन free में use करके देखिए, कोई payment नहीं 👇"),
       buttons=PLAN_BTNS(plan_b),
-      actions=[A(type="set_deal_value", value=PRICE_TEAM_M, plan="team"), A(type="add_tag", tag="Price Sent"), NUDGE_P, A(type="schedule_sales_contact")])
+      actions=[A(type="set_deal_value", value=PRICE_TEAM_Y, plan="team"), A(type="add_tag", tag="Price Sent"), NUDGE_P, A(type="schedule_sales_contact")])
 
     # Sales hand-over (side messages, sent by settings.sales_contact)
     N(k("sales_day", "h_sales_day"), "send_message", lang=L, terminal=True,
@@ -231,13 +233,14 @@ for L in ("en", "hi"):
       buttons=[btn(f"v3.{e3r}", "solo", t("Just me", "सिर्फ मैं"), rs), btn(f"v3.{e3r}", "team", t("I have a team", "मेरी team है"), rt)],
       actions=[UNLOST])
     N(rs, "send_buttons", lang=L,
-      text=t(f"Great choice! 🎉 Your plan: Individual – ₹{PRICE_SOLO}/month.", f"बढ़िया! 🎉 आपका plan: Individual – ₹{PRICE_SOLO}/महीना।"),
-      buttons=[btn(f"v3.{rs}", "ok", t(f"Confirm ₹{PRICE_SOLO}/month", f"Confirm ₹{PRICE_SOLO}/महीना"), pays)],
+      text=t(f"Great choice! 🎉 Your plan: Individual – ₹{PRICE_SOLO_Y:,}/year.", f"बढ़िया! 🎉 आपका plan: Individual – ₹{PRICE_SOLO_Y:,}/साल।"),
+      buttons=[btn(f"v3.{rs}", "yr", t(f"Confirm ₹{PRICE_SOLO_Y:,}/year", f"Confirm ₹{PRICE_SOLO_Y:,}/साल"), pays)],
+      title_aliases=t({"Confirm ₹600/month": rs}, {"Confirm ₹600/महीना": rs}),
       actions=[UNLOST])
     N(rt, "send_buttons", lang=L,
-      text=t("Great choice! 🎉 Which plan would you like?", "बढ़िया! 🎉 कौन सा plan लेना चाहेंगे?"),
-      buttons=[btn(f"v3.{rt}", "m", t(f"₹{PRICE_TEAM_M:,}/month", f"₹{PRICE_TEAM_M:,}/महीना"), paym),
-               btn(f"v3.{rt}", "y", t(f"₹{PRICE_TEAM_Y:,}/year", f"₹{PRICE_TEAM_Y:,}/साल"), payy)],
+      text=t(f"Great choice! 🎉 Your plan: Team – ₹{PRICE_TEAM_Y:,}/year.", f"बढ़िया! 🎉 आपका plan: Team – ₹{PRICE_TEAM_Y:,}/साल।"),
+      buttons=[btn(f"v3.{rt}", "y", t(f"Confirm ₹{PRICE_TEAM_Y:,}/year", f"Confirm ₹{PRICE_TEAM_Y:,}/साल"), payy)],
+      title_aliases=t({"₹1,397/month": rt}, {"₹1,397/महीना": rt}),
       actions=[UNLOST])
     PAY_TEXT = t(f"Here's how to get started 👇\n1️⃣ Fill the registration form: {REG_FORM}\n2️⃣ Complete payment: {PAY_FORM}\n\n{{{{agent_intro}}}} will call you shortly to help set up your account 📞",
                  f"शुरू करने के लिए 👇\n1️⃣ Registration form भरें: {REG_FORM}\n2️⃣ Payment करें: {PAY_FORM}\n\n{{{{agent_intro}}}} जल्द ही account set up करने में मदद के लिए call करेंगे 📞")
@@ -248,9 +251,7 @@ for L in ("en", "hi"):
                 A(type="create_follow_up", kind="call", title="Onboarding call – {{plan_label}}"), A(type="flag_hot"),
                 A(type="notify_agent", title="🔥 Ready to buy: {{contact_name}}", body="{{plan_label}} — call to onboard")]
     N(pays, "send_message", lang=L, terminal=True, text=PAY_TEXT, text_off_hours=PAY_TEXT_OFF,
-      actions=pay_actions(PRICE_SOLO, "individual", f"Individual ₹{PRICE_SOLO}/month"))
-    N(paym, "send_message", lang=L, terminal=True, text=PAY_TEXT, text_off_hours=PAY_TEXT_OFF,
-      actions=pay_actions(PRICE_TEAM_M, "team", f"Team ₹{PRICE_TEAM_M:,}/month"))
+      actions=pay_actions(PRICE_SOLO_Y, "individual", f"Individual ₹{PRICE_SOLO_Y:,}/year"))
     N(payy, "send_message", lang=L, terminal=True, text=PAY_TEXT, text_off_hours=PAY_TEXT_OFF,
       actions=pay_actions(PRICE_TEAM_Y, "team", f"Team ₹{PRICE_TEAM_Y:,}/year"))
 
@@ -271,8 +272,8 @@ for L in ("en", "hi"):
                      btn(f"v3.{notn}", "dsa", t("Not a DSA yet", "अभी DSA नहीं हूँ"), exitn),
                      btn(f"v3.{notn}", "explore", t("Just exploring", "बस देख रहा हूँ"), lx)]})
     N(lp, "send_buttons", lang=L,
-      text=t(f"Understood. The yearly plan saves ₹{PRICE_TEAM_M*12-PRICE_TEAM_Y:,} (about 2 months free), and it works out to about ₹20/day. Want a quick call to see if it's worth it for you?",
-             f"समझ गए। Yearly plan में ₹{PRICE_TEAM_M*12-PRICE_TEAM_Y:,} की बचत है (लगभग 2 महीने free), यानी करीब ₹20/दिन। क्या एक छोटी call करें, देख लें कि ये आपके काम का है या नहीं?"),
+      text=t(f"Understood. You pay once for the whole year, and the first {TRIAL_DAYS} days are free to try. Want a quick call to see if it's worth it for you?",
+             f"समझ गए। पूरे साल का payment एक ही बार होता है, और पहले {TRIAL_DAYS} दिन free में use कर सकते हैं। क्या एक छोटी call करें, देख लें कि ये आपके काम का है या नहीं?"),
       buttons=[btn(f"v3.{lp}", "call", t("Call me", "मुझे call करें"), call), btn(f"v3.{lp}", "no", t("No thanks", "नहीं, धन्यवाद"), nothx)],
       actions=[A(type="add_tag", tag="Lost: Price")])
     N(lc, "send_buttons", lang=L,
@@ -313,8 +314,8 @@ for L in ("en", "hi"):
                btn(f"v3.{nw2}", "call", t("Call me", "मुझे call करें"), call),
                btn(f"v3.{nw2}", "lang", t("हिंदी में बताएं", "English please"), other_lang_welcome)])
     N(nt2, "send_buttons", lang=L, reachable_via=R2,
-      text=t(f"One last question 🙂 Do you handle files alone or with a team? Plans start at ₹{PRICE_SOLO}/month.",
-             f"बस एक आखिरी सवाल 🙂 files अकेले संभालते हैं या team के साथ? Plans ₹{PRICE_SOLO}/महीना से शुरू।"),
+      text=t(f"One last question 🙂 Do you handle files alone or with a team? Plans start at ₹{PRICE_SOLO_Y:,}/year.",
+             f"बस एक आखिरी सवाल 🙂 files अकेले संभालते हैं या team के साथ? Plans ₹{PRICE_SOLO_Y:,}/साल से शुरू।"),
       buttons=[btn(f"v3.{nt2}", "solo", t("Just me", "सिर्फ मैं"), plan_a), btn(f"v3.{nt2}", "team", t("I have a team", "मेरी team है"), plan_b)])
     N(np2, "send_buttons", lang=L, reachable_via=R2,
       text=t(f"DSAs using DSA Management track every file from login to disbursal on their phone 📱 Try it free for {TRIAL_DAYS} days?",
@@ -357,8 +358,8 @@ settings = {
     "routing": "test",
     "test_phones": [],
     "dry_run_phones": [],
-    "replaces_flow_id": V3_FLOW_ID,
-    "history_flow_ids": [V2_FLOW_ID, V3_FLOW_ID],
+    "replaces_flow_id": TRIAL_FLOW_ID,
+    "history_flow_ids": [V2_FLOW_ID, V3_FLOW_ID, TRIAL_FLOW_ID],
     "entry_nodes": {"en": "e1", "hi": "h1"},
     "fallback_nodes": {"en": "e8", "hi": "h8"},
     "entry_fallback_nodes": {"en": "e8w", "hi": "h8w"},
@@ -369,7 +370,8 @@ settings = {
     "fallback_agent_name": {"en": "Our team", "hi": "हमारी team"},
     "support_contact": SUPPORT_CONTACT,
     "trial_link_templates": TRIAL_LINK_TEMPLATES,
-    "sales_contact": SALES_CONTACT,
+    "sales_contact": SALES_CONTACT if SALES_PHONE else None,
+    "skip_tags": ["Walk-in candidate"],
     "agent_intro": {"en": {"named": "{{name}} from our team", "none": "Our team"},
                     "hi": {"named": "हमारी team से {{name}}", "none": "हमारी team"}},
     "taps_bypass_pause": True,
@@ -407,7 +409,8 @@ settings = {
             "n_slot": {"name": "dsa_nudge_slot", "language": "en"}, "h_ns": {"name": "dsa_nudge_slot_hi", "language": "hi"},
             "n1": {"name": "dsa_nudge_video", "language": "en"}, "h_n1": {"name": "dsa_nudge_video_hi", "language": "hi"},
             "n_welcome2": {"name": "dsa_nudge2_welcome", "language": "en"}, "h_nw2": {"name": "dsa_nudge2_welcome_hi", "language": "hi"},
-            "n_team2": {"name": "dsa_nudge2_team", "language": "en"}, "h_nt2": {"name": "dsa_nudge2_team_hi", "language": "hi"},
+            # the approved dsa_nudge2_team* quote the old monthly price, so reuse the price-free ones
+            "n_team2": {"name": "dsa_nudge_team", "language": "en"}, "h_nt2": {"name": "dsa_nudge_team_hi", "language": "hi"},
             "n_plan2": {"name": "dsa_nudge2_plan", "language": "en"}, "h_np2": {"name": "dsa_nudge2_plan_hi", "language": "hi"},
             "n_slot2": {"name": "dsa_nudge2_slot", "language": "en"}, "h_ns2": {"name": "dsa_nudge2_slot_hi", "language": "hi"},
             "n1b": {"name": "dsa_nudge2_video", "language": "en"}, "h_n1b": {"name": "dsa_nudge2_video_hi", "language": "hi"},
@@ -421,8 +424,8 @@ settings = {
     "test_overrides": {"working_hours_mode": "auto"},
 }
 
-flow = {"name": "DSA Welcome v3 Trial",
-        "description": "v3 with the 7-day free trial (DSA Management signup link) in place of demo booking. Installed as its own flow: test numbers first, then switched to live; v3 is the rollback.",
+flow = {"name": "DSA Welcome v4 Yearly",
+        "description": "v3 Trial with yearly plans only. Installed as its own flow: test numbers first, then switched to live; v3 Trial is the rollback.",
         "settings": settings,
         "nodes": [{"node_key": k, **v} for k, v in nodes.items()]}
 
@@ -459,10 +462,11 @@ for k, v in nodes.items():
     for txt in (c.get("text"), c.get("text_off_hours")):
         if txt:
             low = txt.lower()
+            assert "/month" not in low and "/महीना" not in low, k
             for banned in ("30 minutes", "30 मिनट के अंदर", "10 am–7 pm", "10–11 am", "10–11 बजे"):
                 assert banned not in low, (k, banned)
 for tpl_node in settings["nudges"]["templates"]: assert tpl_node in keys, tpl_node
-for ph in settings["sales_contact"]["nodes"].values():
+for ph in SALES_CONTACT["nodes"].values():
     for n in ph.values(): assert n in keys and "{{sales_phone}}" in nodes[n]["config"]["text"], n
 for a_, b_ in settings["nudges"]["followups"].items(): assert a_ in keys and b_ in keys and b_ in settings["nudges"]["templates"], (a_, b_)
 for n in list(settings["entry_nodes"].values()) + list(settings["fallback_nodes"].values()) + list(settings["entry_fallback_nodes"].values()) + list(settings["booking_lock"]["redirect"].values()) + settings["booking_lock"]["nodes"]:

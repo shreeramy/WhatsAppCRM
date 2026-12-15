@@ -1,15 +1,16 @@
 {
-  "name": "DSA Welcome v3 Trial",
-  "description": "v3 with the 7-day free trial (DSA Management signup link) in place of demo booking. Installed as its own flow: test numbers first, then switched to live; v3 is the rollback.",
+  "name": "DSA Welcome v4 Yearly",
+  "description": "v3 Trial with yearly plans only. Installed as its own flow: test numbers first, then switched to live; v3 Trial is the rollback.",
   "settings": {
     "engine": "v2",
     "routing": "test",
     "test_phones": [],
     "dry_run_phones": [],
-    "replaces_flow_id": "58065faf-eff4-43fe-8ab0-898a8be68c17",
+    "replaces_flow_id": "1e2f43ee-f1db-47da-9a0e-3f971727c33d",
     "history_flow_ids": [
       "fcca58b4-6445-492d-ae6a-5cd1d3261192",
-      "58065faf-eff4-43fe-8ab0-898a8be68c17"
+      "58065faf-eff4-43fe-8ab0-898a8be68c17",
+      "1e2f43ee-f1db-47da-9a0e-3f971727c33d"
     ],
     "entry_nodes": {
       "en": "e1",
@@ -63,8 +64,7 @@
         "en": "Pavan",
         "hi": "पवन"
       },
-      "phone": "+91 XXXXX XXXXX",
-      "test_only": true,
+      "phone": "+91 95735 38816",
       "nodes": {
         "day": {
           "en": "sales_day",
@@ -76,6 +76,9 @@
         }
       }
     },
+    "skip_tags": [
+      "Walk-in candidate"
+    ],
     "agent_intro": {
       "en": {
         "named": "{{name}} from our team",
@@ -314,11 +317,11 @@
           "language": "hi"
         },
         "n_team2": {
-          "name": "dsa_nudge2_team",
+          "name": "dsa_nudge_team",
           "language": "en"
         },
         "h_nt2": {
-          "name": "dsa_nudge2_team_hi",
+          "name": "dsa_nudge_team_hi",
           "language": "hi"
         },
         "n_plan2": {
@@ -434,7 +437,7 @@
       "config": {
         "lang": "en",
         "reachable_via": "settings.text_intents",
-        "text": "Plans start at ₹600/month for individuals and ₹1,397/month for teams.",
+        "text": "Our yearly plans: ₹6,000/year for individuals and ₹14,400/year for teams.",
         "next_node_key": "e3"
       }
     },
@@ -564,7 +567,7 @@
       "node_type": "send_buttons",
       "config": {
         "lang": "en",
-        "text": "Perfect, the Individual Plan fits you:\n\n💰 ₹600/month\n✅ Track every loan file & its status\n✅ Follow-up reminders, so no file slips away\n✅ Commission tracking\n\nTry it free for 7 days, no payment needed 👇",
+        "text": "Perfect, the Individual Plan fits you:\n\n💰 ₹6,000/year\n✅ Track every loan file & its status\n✅ Follow-up reminders, so no file slips away\n✅ Commission tracking\n\nTry it free for 7 days, no payment needed 👇",
         "buttons": [
           {
             "reply_id": "v2.e4a.demo",
@@ -585,7 +588,7 @@
         "actions": [
           {
             "type": "set_deal_value",
-            "value": 600,
+            "value": 6000,
             "plan": "individual"
           },
           {
@@ -612,7 +615,7 @@
       "node_type": "send_buttons",
       "config": {
         "lang": "en",
-        "text": "For teams, we have the Team Plan:\n\n💰 ₹1,397/month 🔥 or ₹14,400/year (save ₹2,364, about 2 months free)\n\n✅ Everything in Individual\n✅ Assign files to team members\n✅ See every member's pipeline & follow-ups\n✅ Team performance reports\n\nTry it free for 7 days, no payment needed 👇",
+        "text": "For teams, we have the Team Plan:\n\n💰 ₹14,400/year\n\n✅ Everything in Individual\n✅ Assign files to team members\n✅ See every member's pipeline & follow-ups\n✅ Team performance reports\n\nTry it free for 7 days, no payment needed 👇",
         "buttons": [
           {
             "reply_id": "v2.e4b.demo",
@@ -633,7 +636,7 @@
         "actions": [
           {
             "type": "set_deal_value",
-            "value": 1397,
+            "value": 14400,
             "plan": "team"
           },
           {
@@ -1042,14 +1045,17 @@
       "node_type": "send_buttons",
       "config": {
         "lang": "en",
-        "text": "Great choice! 🎉 Your plan: Individual – ₹600/month.",
+        "text": "Great choice! 🎉 Your plan: Individual – ₹6,000/year.",
         "buttons": [
           {
-            "reply_id": "v3.r_solo.ok",
-            "title": "Confirm ₹600/month",
+            "reply_id": "v3.r_solo.yr",
+            "title": "Confirm ₹6,000/year",
             "next_node_key": "pay_solo"
           }
         ],
+        "title_aliases": {
+          "Confirm ₹600/month": "r_solo"
+        },
         "actions": [
           {
             "type": "remove_tag",
@@ -1063,19 +1069,17 @@
       "node_type": "send_buttons",
       "config": {
         "lang": "en",
-        "text": "Great choice! 🎉 Which plan would you like?",
+        "text": "Great choice! 🎉 Your plan: Team – ₹14,400/year.",
         "buttons": [
           {
-            "reply_id": "v3.r_team.m",
-            "title": "₹1,397/month",
-            "next_node_key": "pay_team_m"
-          },
-          {
             "reply_id": "v3.r_team.y",
-            "title": "₹14,400/year",
+            "title": "Confirm ₹14,400/year",
             "next_node_key": "pay_team_y"
           }
         ],
+        "title_aliases": {
+          "₹1,397/month": "r_team"
+        },
         "actions": [
           {
             "type": "remove_tag",
@@ -1101,54 +1105,9 @@
           },
           {
             "type": "set_deal_value",
-            "value": 600,
+            "value": 6000,
             "plan": "individual",
-            "label": "Individual ₹600/month"
-          },
-          {
-            "type": "add_tag",
-            "tag": "Ready to Buy"
-          },
-          {
-            "type": "move_deal_stage",
-            "stage": "Payment Pending"
-          },
-          {
-            "type": "create_follow_up",
-            "kind": "call",
-            "title": "Onboarding call – {{plan_label}}"
-          },
-          {
-            "type": "flag_hot"
-          },
-          {
-            "type": "notify_agent",
-            "title": "🔥 Ready to buy: {{contact_name}}",
-            "body": "{{plan_label}} — call to onboard"
-          }
-        ]
-      }
-    },
-    {
-      "node_key": "pay_team_m",
-      "node_type": "send_message",
-      "config": {
-        "lang": "en",
-        "terminal": true,
-        "text": "Here's how to get started 👇\n1️⃣ Fill the registration form: https://docs.google.com/forms/d/e/1FAIpQLScMCX2Iv9h8VEvRF-sr0gUfVRQ9O3GQNbXQSAyUtN1QJpnHjg/viewform\n2️⃣ Complete payment: https://docs.google.com/forms/d/e/1FAIpQLSeyXBS5MrRFMi2Gs4L-CY83TORYC1Yen1y-YRaxKZIhDr12ng/viewform\n\n{{agent_intro}} will call you shortly to help set up your account 📞",
-        "text_off_hours": "Here's how to get started 👇\n1️⃣ Fill the registration form: https://docs.google.com/forms/d/e/1FAIpQLScMCX2Iv9h8VEvRF-sr0gUfVRQ9O3GQNbXQSAyUtN1QJpnHjg/viewform\n2️⃣ Complete payment: https://docs.google.com/forms/d/e/1FAIpQLSeyXBS5MrRFMi2Gs4L-CY83TORYC1Yen1y-YRaxKZIhDr12ng/viewform\n\n{{agent_intro}} will call you tomorrow to help set up your account 📞",
-        "actions": [
-          {
-            "type": "assign"
-          },
-          {
-            "type": "ensure_deal"
-          },
-          {
-            "type": "set_deal_value",
-            "value": 1397,
-            "plan": "team",
-            "label": "Team ₹1,397/month"
+            "label": "Individual ₹6,000/year"
           },
           {
             "type": "add_tag",
@@ -1283,7 +1242,7 @@
       "node_type": "send_buttons",
       "config": {
         "lang": "en",
-        "text": "Understood. The yearly plan saves ₹2,364 (about 2 months free), and it works out to about ₹20/day. Want a quick call to see if it's worth it for you?",
+        "text": "Understood. You pay once for the whole year, and the first 7 days are free to try. Want a quick call to see if it's worth it for you?",
         "buttons": [
           {
             "reply_id": "v3.lost_price.call",
@@ -1482,7 +1441,7 @@
       "config": {
         "lang": "en",
         "reachable_via": "settings.nudges.followups",
-        "text": "One last question 🙂 Do you handle files alone or with a team? Plans start at ₹600/month.",
+        "text": "One last question 🙂 Do you handle files alone or with a team? Plans start at ₹6,000/year.",
         "buttons": [
           {
             "reply_id": "v3.n_team2.solo",
@@ -1704,7 +1663,7 @@
       "config": {
         "lang": "hi",
         "reachable_via": "settings.text_intents",
-        "text": "Plans ₹600/महीना (individual) और ₹1,397/महीना (team) से शुरू होते हैं।",
+        "text": "हमारे yearly plans: ₹6,000/साल (individual) और ₹14,400/साल (team)।",
         "next_node_key": "h3"
       }
     },
@@ -1834,7 +1793,7 @@
       "node_type": "send_buttons",
       "config": {
         "lang": "hi",
-        "text": "आपके लिए Individual Plan सही रहेगा:\n\n💰 ₹600/महीना\n✅ हर loan file और उसका status track करें\n✅ Follow-up reminders, कोई file नहीं छूटेगी\n✅ Commission tracking\n\n7 दिन free में use करके देखिए, कोई payment नहीं 👇",
+        "text": "आपके लिए Individual Plan सही रहेगा:\n\n💰 ₹6,000/साल\n✅ हर loan file और उसका status track करें\n✅ Follow-up reminders, कोई file नहीं छूटेगी\n✅ Commission tracking\n\n7 दिन free में use करके देखिए, कोई payment नहीं 👇",
         "buttons": [
           {
             "reply_id": "v2.h4a.demo",
@@ -1855,7 +1814,7 @@
         "actions": [
           {
             "type": "set_deal_value",
-            "value": 600,
+            "value": 6000,
             "plan": "individual"
           },
           {
@@ -1882,7 +1841,7 @@
       "node_type": "send_buttons",
       "config": {
         "lang": "hi",
-        "text": "Team के लिए हमारा Team Plan:\n\n💰 ₹1,397/महीना 🔥 या ₹14,400/साल (₹2,364 की बचत, लगभग 2 महीने free)\n\n✅ Individual plan के सारे features\n✅ Team members को files assign करें\n✅ हर member की pipeline और follow-ups देखें\n✅ Team performance reports\n\n7 दिन free में use करके देखिए, कोई payment नहीं 👇",
+        "text": "Team के लिए हमारा Team Plan:\n\n💰 ₹14,400/साल\n\n✅ Individual plan के सारे features\n✅ Team members को files assign करें\n✅ हर member की pipeline और follow-ups देखें\n✅ Team performance reports\n\n7 दिन free में use करके देखिए, कोई payment नहीं 👇",
         "buttons": [
           {
             "reply_id": "v2.h4b.demo",
@@ -1903,7 +1862,7 @@
         "actions": [
           {
             "type": "set_deal_value",
-            "value": 1397,
+            "value": 14400,
             "plan": "team"
           },
           {
@@ -2311,14 +2270,17 @@
       "node_type": "send_buttons",
       "config": {
         "lang": "hi",
-        "text": "बढ़िया! 🎉 आपका plan: Individual – ₹600/महीना।",
+        "text": "बढ़िया! 🎉 आपका plan: Individual – ₹6,000/साल।",
         "buttons": [
           {
-            "reply_id": "v3.h_r_solo.ok",
-            "title": "Confirm ₹600/महीना",
+            "reply_id": "v3.h_r_solo.yr",
+            "title": "Confirm ₹6,000/साल",
             "next_node_key": "h_pay_solo"
           }
         ],
+        "title_aliases": {
+          "Confirm ₹600/महीना": "h_r_solo"
+        },
         "actions": [
           {
             "type": "remove_tag",
@@ -2332,19 +2294,17 @@
       "node_type": "send_buttons",
       "config": {
         "lang": "hi",
-        "text": "बढ़िया! 🎉 कौन सा plan लेना चाहेंगे?",
+        "text": "बढ़िया! 🎉 आपका plan: Team – ₹14,400/साल।",
         "buttons": [
           {
-            "reply_id": "v3.h_r_team.m",
-            "title": "₹1,397/महीना",
-            "next_node_key": "h_pay_team_m"
-          },
-          {
             "reply_id": "v3.h_r_team.y",
-            "title": "₹14,400/साल",
+            "title": "Confirm ₹14,400/साल",
             "next_node_key": "h_pay_team_y"
           }
         ],
+        "title_aliases": {
+          "₹1,397/महीना": "h_r_team"
+        },
         "actions": [
           {
             "type": "remove_tag",
@@ -2370,54 +2330,9 @@
           },
           {
             "type": "set_deal_value",
-            "value": 600,
+            "value": 6000,
             "plan": "individual",
-            "label": "Individual ₹600/month"
-          },
-          {
-            "type": "add_tag",
-            "tag": "Ready to Buy"
-          },
-          {
-            "type": "move_deal_stage",
-            "stage": "Payment Pending"
-          },
-          {
-            "type": "create_follow_up",
-            "kind": "call",
-            "title": "Onboarding call – {{plan_label}}"
-          },
-          {
-            "type": "flag_hot"
-          },
-          {
-            "type": "notify_agent",
-            "title": "🔥 Ready to buy: {{contact_name}}",
-            "body": "{{plan_label}} — call to onboard"
-          }
-        ]
-      }
-    },
-    {
-      "node_key": "h_pay_team_m",
-      "node_type": "send_message",
-      "config": {
-        "lang": "hi",
-        "terminal": true,
-        "text": "शुरू करने के लिए 👇\n1️⃣ Registration form भरें: https://docs.google.com/forms/d/e/1FAIpQLScMCX2Iv9h8VEvRF-sr0gUfVRQ9O3GQNbXQSAyUtN1QJpnHjg/viewform\n2️⃣ Payment करें: https://docs.google.com/forms/d/e/1FAIpQLSeyXBS5MrRFMi2Gs4L-CY83TORYC1Yen1y-YRaxKZIhDr12ng/viewform\n\n{{agent_intro}} जल्द ही account set up करने में मदद के लिए call करेंगे 📞",
-        "text_off_hours": "शुरू करने के लिए 👇\n1️⃣ Registration form भरें: https://docs.google.com/forms/d/e/1FAIpQLScMCX2Iv9h8VEvRF-sr0gUfVRQ9O3GQNbXQSAyUtN1QJpnHjg/viewform\n2️⃣ Payment करें: https://docs.google.com/forms/d/e/1FAIpQLSeyXBS5MrRFMi2Gs4L-CY83TORYC1Yen1y-YRaxKZIhDr12ng/viewform\n\n{{agent_intro}} कल account set up करने में मदद के लिए call करेंगे 📞",
-        "actions": [
-          {
-            "type": "assign"
-          },
-          {
-            "type": "ensure_deal"
-          },
-          {
-            "type": "set_deal_value",
-            "value": 1397,
-            "plan": "team",
-            "label": "Team ₹1,397/month"
+            "label": "Individual ₹6,000/year"
           },
           {
             "type": "add_tag",
@@ -2552,7 +2467,7 @@
       "node_type": "send_buttons",
       "config": {
         "lang": "hi",
-        "text": "समझ गए। Yearly plan में ₹2,364 की बचत है (लगभग 2 महीने free), यानी करीब ₹20/दिन। क्या एक छोटी call करें, देख लें कि ये आपके काम का है या नहीं?",
+        "text": "समझ गए। पूरे साल का payment एक ही बार होता है, और पहले 7 दिन free में use कर सकते हैं। क्या एक छोटी call करें, देख लें कि ये आपके काम का है या नहीं?",
         "buttons": [
           {
             "reply_id": "v3.h_lost_price.call",
@@ -2751,7 +2666,7 @@
       "config": {
         "lang": "hi",
         "reachable_via": "settings.nudges.followups",
-        "text": "बस एक आखिरी सवाल 🙂 files अकेले संभालते हैं या team के साथ? Plans ₹600/महीना से शुरू।",
+        "text": "बस एक आखिरी सवाल 🙂 files अकेले संभालते हैं या team के साथ? Plans ₹6,000/साल से शुरू।",
         "buttons": [
           {
             "reply_id": "v3.h_nt2.solo",

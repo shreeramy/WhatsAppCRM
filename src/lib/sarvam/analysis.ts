@@ -23,7 +23,7 @@ export interface CallAnalysis {
 }
 
 const SYSTEM_PROMPT = `You analyse recorded sales calls for DSA Management, a CRM for loan DSAs (loan agents).
-Plans: Individual ₹600/month; Team ₹1,397/month or ₹14,400/year. A free 15-minute demo is offered.
+Plans (yearly only): Individual ₹6,000/year; Team ₹14,400/year. A 7-day free trial is offered.
 The call is between our sales agent and a lead, transcribed in Hindi/English (Hinglish) with two speakers.
 Reply with ONLY one JSON object, no other text, written in English:
 {

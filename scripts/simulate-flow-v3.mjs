@@ -233,7 +233,7 @@ const scenarios = [
     const sa = await waitSent(a, 3);
     check("price line then team-size question", sa.slice(1).join(",") === "price_en,e3", sa.join(" → "));
     const msgs = await botMsgs(a);
-    check("price line text", msgs.some((m) => m.content_text?.startsWith("Plans start at ₹600/month")));
+    check("price line text", msgs.some((m) => m.content_text?.startsWith("Our yearly plans: ₹6,000/year")));
     const b = P(10);
     await text(b, EN_FIRST);
     await waitSent(b, 1);
@@ -410,8 +410,8 @@ const scenarios = [
     await waitSent(p, 5, "post-video nudge");
     await tap(p, "v3.n1.yes", "Yes, I want this");
     const s1 = await waitSent(p, 6);
-    check("solo → 'Your plan: Individual – ₹600/month'", s1.at(-1) === "r_solo", s1.join(" → "));
-    await tap(p, "v3.r_solo.ok", "Confirm ₹600/month");
+    check("solo → 'Your plan: Individual – ₹6,000/year'", s1.at(-1) === "r_solo", s1.join(" → "));
+    await tap(p, "v3.r_solo.yr", "Confirm ₹6,000/year");
     const s2 = await waitSent(p, 7);
     const msg = (await botMsgs(p)).at(-1).content_text;
     check("registration + payment links", s2.at(-1) === "pay_solo" && msg.includes("docs.google.com/forms") && msg.split("docs.google.com/forms").length === 3);
@@ -419,7 +419,7 @@ const scenarios = [
     check("tag Ready to Buy", (await tagsOf(p)).some((t) => t.toLowerCase() === "ready to buy"));
     const c = await contactOf(p);
     const { data: deal } = await db.from("deals").select("value, stage:pipeline_stages(name)").eq("contact_id", c.id).single();
-    check("deal ₹600, stage Payment Pending", Number(deal.value) === 600 && deal.stage.name === "Payment Pending", `${deal.value} / ${deal.stage.name}`);
+    check("deal ₹6,000, stage Payment Pending", Number(deal.value) === 6000 && deal.stage.name === "Payment Pending", `${deal.value} / ${deal.stage.name}`);
     check("onboarding follow-up", (await followUps(p)).some((f) => f.title.startsWith("Onboarding call – Individual")));
     check("urgent alert", (await alerts(p)).some((x) => x.title.includes("Ready to buy")) && (await convOf(p)).status === "pending");
   }),

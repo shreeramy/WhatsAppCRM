@@ -152,7 +152,7 @@ export interface V2Settings {
    * (local) it goes `delay_minutes` later; otherwise at `send_at` next.
    * The message is sent without moving the lead's place in the flow.
    */
-  sales_contact?: {
+  sales_contact?: null | {
     day_start: string;
     day_end: string;
     send_at: string;
