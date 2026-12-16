@@ -24,7 +24,7 @@ export interface DripConfig {
   /** Template per language; `en` is the default for everyone else. */
   templates: { en: DripTemplate } & Partial<Record<string, DripTemplate>>
   /**
-   * Body params; tokens: {first_name}, and — filled at send time —
+   * Body params; tokens: {first_name}, {first_name_ji} ("Rahul जी"), and — filled at send time —
    * {trial_link} (the lead's DSA Management signup link), {agent_name}
    * and {agent_phone} (the lead's assigned salesperson, from `agents`).
    */
@@ -112,7 +112,10 @@ export function greetingName(name: string | null | undefined, lang: string): str
 }
 
 export function fillParams(params: string[], name: string | null | undefined, lang: string): string[] {
-  return params.map((p) => p.replaceAll('{first_name}', greetingName(name, lang)))
+  const first = greetingName(name, lang)
+  // "{first_name_ji}": "Rahul जी", or just "जी" when there's no usable name.
+  const withJi = first === 'जी' || first === 'there' ? 'जी' : `${first} जी`
+  return params.map((p) => p.replaceAll('{first_name_ji}', withJi).replaceAll('{first_name}', first))
 }
 
 const SEND_TIME_TOKENS = ['{trial_link}', '{agent_name}', '{agent_phone}'] as const

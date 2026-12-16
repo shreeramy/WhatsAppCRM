@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  fillParams,
   dripTrialNote,
   fillSendTimeParams,
   formatIndianPhone,
@@ -50,5 +51,14 @@ describe('drip send-time values', () => {
   it('builds a filterable note within 120 chars', () => {
     expect(dripTrialNote('Bcast 24 Nov', 'Deepa Tyagi', '919876543210')).toBe('Bcast 24 Nov | Deepa Tyagi | 919876543210')
     expect(dripTrialNote(undefined, 'A'.repeat(200), '91').length).toBe(120)
+  })
+})
+
+describe('{first_name_ji}', () => {
+  it('adds जी once, and only जी without a usable name', () => {
+    expect(fillParams(['{first_name_ji}'], 'rahul sharma', 'hi')).toEqual(['Rahul जी'])
+    expect(fillParams(['{first_name_ji}'], '🥰🥰', 'hi')).toEqual(['जी'])
+    expect(fillParams(['{first_name_ji}'], null, 'en')).toEqual(['जी'])
+    expect(fillParams(['{first_name}'], 'rahul', 'hi')).toEqual(['Rahul'])
   })
 })
