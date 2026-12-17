@@ -69,3 +69,41 @@ export function matchesContactFilters(
 
   return true;
 }
+
+/** Same as {@link CONVERSATION_SELECT}, but rows can be filtered by contact. */
+export const CONVERSATION_SEARCH_SELECT =
+  "*, contact:contacts!inner(*, contact_tags(tags(*)))";
+
+/**
+ * PostgREST `or` filter on the embedded contact for an inbox search, or null
+ * when there's too little to search for. Phone numbers match however they
+ * were typed ("88781 36825", "+91-88781…").
+ */
+export function contactSearchFilter(search: string): string | null {
+  const q = search.trim();
+  if (q.length < 2) return null;
+  // Inside a quoted PostgREST value only \\ and " are special; % and _ are LIKE wildcards.
+  const like = q.replace(/[%_]/g, " ").replace(/[\\"]/g, "");
+  const parts = like.trim() ? [`name.ilike."%${like}%"`] : [];
+  const digits = phoneSearchDigits(q);
+  if (digits) parts.push(`phone.ilike."%${digits}%"`);
+  return parts.length ? parts.join(",") : null;
+}
+
+/** Digits of a search that looks like a phone number, else null. */
+export function phoneSearchDigits(search: string): string | null {
+  if (!/^[\d\s+()-]+$/.test(search.trim())) return null;
+  const digits = search.replace(/\D/g, "").replace(/^0+/, "");
+  return digits.length >= 3 ? digits : null;
+}
+
+/** The loaded list plus rows fetched for a search/filter, newest first. */
+export function mergeConversations(loaded: Conversation[], extra: Conversation[]): Conversation[] {
+  if (!extra.length) return loaded;
+  const known = new Set(loaded.map((c) => c.id));
+  const added = extra.filter((c) => !known.has(c.id));
+  if (!added.length) return loaded;
+  return [...loaded, ...added].sort(
+    (a, b) => Date.parse(b.last_message_at ?? "") - Date.parse(a.last_message_at ?? "") || 0,
+  );
+}

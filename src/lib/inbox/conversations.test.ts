@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
+  contactSearchFilter,
   matchesContactFilters,
+  mergeConversations,
+  phoneSearchDigits,
   normalizeConversation,
 } from "./conversations";
 import type { Conversation } from "@/types";
@@ -141,5 +144,25 @@ describe("normalizeConversation", () => {
     };
     // A contactless row passes through untouched (consumers use `?.`).
     expect(normalizeConversation(raw).contact).toBeNull();
+  });
+});
+
+describe("inbox search beyond the loaded page", () => {
+  it("matches phones however they're typed", () => {
+    expect(phoneSearchDigits("88781 36825")).toBe("8878136825");
+    expect(phoneSearchDigits("+91-88781-36825")).toBe("918878136825");
+    expect(phoneSearchDigits("08878136825")).toBe("8878136825");
+    expect(phoneSearchDigits("Rahul 2")).toBeNull();
+  });
+  it("builds a safe contact filter", () => {
+    expect(contactSearchFilter("a")).toBeNull();
+    expect(contactSearchFilter('ra"h,ul')).toBe('name.ilike."%rah,ul%"');
+    expect(contactSearchFilter("8878136825")).toBe('name.ilike."%8878136825%",phone.ilike."%8878136825%"');
+  });
+  it("merges without duplicates, newest first", () => {
+    const c = (id: string, at: string) => ({ id, last_message_at: at }) as Conversation;
+    const loaded = [c("a", "2026-12-17T05:00:00Z"), c("b", "2026-12-17T03:00:00Z")];
+    expect(mergeConversations(loaded, [c("b", "2026-12-17T03:00:00Z"), c("x", "2026-12-17T04:00:00Z")]).map((r) => r.id)).toEqual(["a", "x", "b"]);
+    expect(mergeConversations(loaded, [])).toBe(loaded);
   });
 });

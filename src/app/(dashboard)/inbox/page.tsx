@@ -455,6 +455,22 @@ function InboxPageInner() {
               ),
             );
           }
+        } else {
+          // Older than the newest 1,000 chats the list loads: fetch just this one.
+          void (async () => {
+            const { data } = await createClient()
+              .from("conversations")
+              .select(CONVERSATION_SELECT)
+              .eq("id", deepLinkConvId)
+              .maybeSingle();
+            // The user may have opened another chat meanwhile.
+            if (!data || autoSelectedForDeepLinkRef.current !== deepLinkConvId) return;
+            const conv = normalizeConversation(data);
+            setConversations((prev) => (prev.some((c) => c.id === conv.id) ? prev : [...prev, conv]));
+            setActiveConversation(conv);
+            setActiveContact(conv.contact ?? null);
+            setMessages([]);
+          })();
         }
       }
     },

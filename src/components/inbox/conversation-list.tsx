@@ -3,9 +3,13 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
+  CONVERSATION_SEARCH_SELECT,
   CONVERSATION_SELECT,
+  contactSearchFilter,
   matchesContactFilters,
+  mergeConversations,
   normalizeConversations,
+  phoneSearchDigits,
 } from "@/lib/inbox/conversations";
 import { cn } from "@/lib/utils";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
@@ -192,6 +196,45 @@ export function ConversationList({
     // up on any events sent while the WS was disconnected or throttled.
   }, [resyncToken]);
 
+  // The list above holds only the newest 1,000 chats (the API's row limit),
+  // so a search or a narrowing filter also asks the database for its matches.
+  const [extra, setExtra] = useState<Conversation[]>([]);
+  const userId = user?.id;
+  useEffect(() => {
+    const contactFilter = contactSearchFilter(search);
+    const narrowing = !["all", "open", "closed"].includes(filter) || !!selectedAgentId;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      if (!contactFilter && !narrowing) {
+        setExtra([]);
+        return;
+      }
+      let query = createClient().from("conversations").select(CONVERSATION_SEARCH_SELECT);
+      if (contactFilter) query = query.or(contactFilter, { referencedTable: "contact" });
+      if (filter === "mine" && userId) query = query.eq("assigned_agent_id", userId);
+      else if (filter === "unassigned") query = query.is("assigned_agent_id", null);
+      else if (filter === "unread") query = query.gt("unread_count", 0);
+      else if (filter === "unreplied") query = query.eq("last_message_sender", "customer").neq("status", "closed");
+      else if (filter === "blocked") query = query.not("contact.blocked_at", "is", null);
+      else if (filter !== "all") query = query.eq("status", filter);
+      if (selectedAgentId) query = query.eq("assigned_agent_id", selectedAgentId);
+      const { data, error } = await query
+        .order("last_message_at", { ascending: false })
+        .limit(contactFilter ? 100 : 1000);
+      if (cancelled) return;
+      if (error) {
+        console.error("Inbox search failed:", error.message);
+        return;
+      }
+      setExtra(normalizeConversations(data ?? []));
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search, filter, selectedAgentId, userId]);
+  const allConversations = useMemo(() => mergeConversations(conversations, extra), [conversations, extra]);
+
   // Tag definitions for the filter picker — loaded once so labels/colours
   // stay stable regardless of which conversations happen to be loaded.
   useEffect(() => {
@@ -225,7 +268,7 @@ export function ConversationList({
   }, [tags]);
 
   const filtered = useMemo(() => {
-    let result = conversations;
+    let result = allConversations;
 
     // Blocked contacts only appear under the "Blocked" filter.
     result =
@@ -267,17 +310,18 @@ export function ConversationList({
     result = result.filter((c) => inRange(c.last_message_at, dateRange));
 
     if (search.trim()) {
-      const q = search.toLowerCase();
+      const q = search.trim().toLowerCase();
+      const digits = phoneSearchDigits(search);
       result = result.filter((c) => {
         const name = c.contact?.name?.toLowerCase() ?? "";
         const phone = c.contact?.phone?.toLowerCase() ?? "";
         const lastMsg = c.last_message_text?.toLowerCase() ?? "";
-        return name.includes(q) || phone.includes(q) || lastMsg.includes(q);
+        return name.includes(q) || phone.includes(q) || (!!digits && phone.includes(digits)) || lastMsg.includes(q);
       });
     }
 
     return result;
-  }, [conversations, filter, search, selectedTagIds, selectedCompany, dateRange, user, selectedAgentId]);
+  }, [allConversations, filter, search, selectedTagIds, selectedCompany, dateRange, user, selectedAgentId]);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
