@@ -2464,6 +2464,7 @@
       "not_interested": "Lead closed"
     },
     "reason": {
+      "newLead": "New lead, came {ago} ago. Not called yet",
       "followUpOverdue": "Follow-up overdue by {ago}: {title}",
       "callRequested": "Requested a call {ago} ago",
       "demoSoon": "Demo at {at}. Send the Meet link",
@@ -2476,6 +2477,7 @@
       "readyToBuy": "Watched the video and wants to buy, {ago} ago"
     },
     "short": {
+      "newLead": "New lead",
       "followUpOverdue": "Follow-up overdue",
       "callRequested": "Call requested",
       "demoSoon": "Demo soon",

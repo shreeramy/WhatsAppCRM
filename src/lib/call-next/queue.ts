@@ -4,9 +4,10 @@
  * Pure: the API route loads the rows, this ranks them. One entry per
  * contact, under its most urgent reason:
  *
- *   now   0.5 watched the video and wants to buy (Ready to buy) — not called since
+ *   now   -1 demo starting within 45 min
+ *         0 new lead, not called yet
+ *         0.5 watched the video and wants to buy (Ready to buy) — not called since
  *         1 asked for a call (Call Requested) — not called since
- *         2 demo starting within 45 min
  *         3 customer wrote and is waiting for a reply
  *         4 follow-up overdue (most recently due first, so a fresh
  *           "call me in an hour" beats last week's backlog)
@@ -15,6 +16,16 @@
  *         6 saw the price, no next step (Price Sent)
  *         7 follow-up due later today
  *         8 watched the video a day+ ago (Nurture)
+ *
+ * Order of the list (a broadcast wakes up old leads, and they must not
+ * push new ones down):
+ *   1. demo starting within 45 min
+ *   2. new leads (joined in the last 7 days) nobody has called, newest first
+ *   3. leads asking for us now: ready to buy, call requested, waiting for a
+ *      reply, a call-back that came due in the last 24h
+ *   4. other leads from the last 7 days, by the reasons above
+ *   5. older leads, by the reasons above
+ * Within a reason, the newest lead comes first.
  *
  * A logged call outcome hides the lead until something new happens:
  * "no answer" for 2 hours (3 tries → off the list), "not interested"
@@ -32,6 +43,8 @@ export const CALL_NEXT_NAMES = {
     demoBooked: "Demo Booked",
     notReachable: "Not reachable",
     notInterested: "Not interested",
+    notDsa: "Lost: Not-DSA",
+    candidate: "Walk-in candidate",
   },
   stages: { demoBooked: "Demo Booked", proposalSent: "Proposal Sent" },
 } as const;
@@ -48,6 +61,8 @@ export interface QConversation {
   last_message_at: string | null;
   last_message_sender: string | null;
   unread_count: number;
+  /** When the lead (contact) was created. */
+  lead_created_at?: string | null;
 }
 export interface QTag {
   contact_id: string;
@@ -74,6 +89,7 @@ export interface QOutcome {
 }
 
 export type ReasonKey =
+  | "newLead"
   | "readyToBuy"
   | "followUpOverdue"
   | "callRequested"
@@ -109,14 +125,18 @@ export interface QueueInput {
   /** contact id → epoch ms until which the agent pushed it back ("Later"). */
   skipped?: Record<string, number>;
   /** Contacts the agent can see but have no open chat (follow-up only). */
-  extraContacts?: Array<{ id: string; name: string | null; phone: string | null }>;
+  extraContacts?: Array<{ id: string; name: string | null; phone: string | null; created_at?: string | null }>;
   now: Date;
   /** End of the agent's local "today", as a Date. */
   endOfToday: Date;
 }
 
 const MIN = 60_000;
-/** Overdue follow-ups: most recently due first. Everything else: oldest first. */
+/** Leads that joined within this many days count as new. */
+export const NEW_LEAD_DAYS = 7;
+/** Title of the follow-up made when a customer asks to be called later. */
+export const CALL_BACK_TITLE = "Call back";
+/** Overdue follow-ups: most recently due first. */
 const newerFirst = (rank: number) => rank === 4;
 const H = 60 * MIN;
 const lc = (s: string) => s.trim().toLowerCase();
@@ -142,9 +162,12 @@ export function buildQueue(input: QueueInput): QueueItem[] {
   for (const d of input.deals) dealBy.set(d.contact_id, [...(dealBy.get(d.contact_id) ?? []), d]);
 
   const convBy = new Map(input.conversations.map((c) => [c.contact_id, c]));
-  const people = new Map<string, { name: string | null; phone: string | null }>();
-  for (const c of input.conversations) people.set(c.contact_id, { name: c.name, phone: c.phone });
-  for (const c of input.extraContacts ?? []) if (!people.has(c.id)) people.set(c.id, { name: c.name, phone: c.phone });
+  const people = new Map<string, { name: string | null; phone: string | null; createdAt: number }>();
+  const ms = (iso?: string | null) => (iso ? Date.parse(iso) || 0 : 0);
+  for (const c of input.conversations) people.set(c.contact_id, { name: c.name, phone: c.phone, createdAt: ms(c.lead_created_at) });
+  for (const c of input.extraContacts ?? []) if (!people.has(c.id)) people.set(c.id, { name: c.name, phone: c.phone, createdAt: ms(c.created_at) });
+  const createdAt = (contactId: string) => people.get(contactId)?.createdAt ?? 0;
+  const isRecent = (contactId: string) => now - createdAt(contactId) <= NEW_LEAD_DAYS * 24 * H;
 
   const best = new Map<string, QueueItem>();
   const offer = (contactId: string, rank: number, reason: ReasonKey, since: string, extra: Partial<QueueItem> = {}) => {
@@ -208,11 +231,15 @@ export function buildQueue(input: QueueInput): QueueItem[] {
   };
 
   // Follow-ups (1, 3, 7)
+  const promised = new Set<string>();
   for (const f of input.followUps) {
     if (!f.contact_id) continue;
     const due = Date.parse(f.due_at);
+    if (f.type === "call" && due < now && now - due <= 24 * H && f.title.startsWith(CALL_BACK_TITLE)) {
+      promised.add(f.contact_id);
+    }
     if (f.type === "meeting" && due >= now && due - now <= 45 * MIN) {
-      offer(f.contact_id, 2, "demoSoon", f.due_at, { followUpTitle: f.title });
+      offer(f.contact_id, -1, "demoSoon", f.due_at, { followUpTitle: f.title });
     } else if (due < now) {
       offer(f.contact_id, 4, "followUpOverdue", f.due_at, { followUpTitle: f.title });
     } else if (due <= input.endOfToday.getTime()) {
@@ -220,8 +247,25 @@ export function buildQueue(input: QueueInput): QueueItem[] {
     }
   }
 
+  const callLaterToday = new Set(
+    input.followUps
+      .filter((f) => Date.parse(f.due_at) >= now && (f.type === "call" || f.type === "meeting"))
+      .map((f) => f.contact_id),
+  );
+  const skipAsNew = [N.notDsa, N.candidate, N.notInterested, N.demoBooked].map(lc);
+
   for (const c of input.conversations) {
     const id = c.contact_id;
+    // New and never called: first in line, whatever else is going on.
+    // (Unless a call or demo is already set for later today.)
+    if (
+      isRecent(id) &&
+      !outcomesBy.has(id) &&
+      !callLaterToday.has(id) &&
+      !skipAsNew.some((tag) => tagsBy.get(id)?.has(tag))
+    ) {
+      offer(id, 0, "newLead", new Date(createdAt(id)).toISOString());
+    }
     const rb = freshTag(id, N.readyToBuy);
     if (rb !== null) offer(id, 0.5, "readyToBuy", new Date(rb).toISOString());
     const cr = freshTag(id, N.callRequested);
@@ -253,11 +297,23 @@ export function buildQueue(input: QueueInput): QueueItem[] {
     }
   }
 
+  const HOT: ReasonKey[] = ["readyToBuy", "callRequested", "customerWaiting"];
+  const group = (i: QueueItem): number => {
+    if (i.reason === "demoSoon") return 0;
+    if (i.reason === "newLead") return 1;
+    if (HOT.includes(i.reason) || (i.reason === "followUpOverdue" && promised.has(i.contactId))) return 2;
+    return isRecent(i.contactId) ? 3 : 4;
+  };
+
   return [...best.values()]
     .filter((item) => !excluded(item.contactId))
-    .sort(
-      (a, b) =>
-        a.rank - b.rank ||
-        (newerFirst(a.rank) ? Date.parse(b.since) - Date.parse(a.since) : Date.parse(a.since) - Date.parse(b.since)),
-    );
+    .sort((a, b) => {
+      const byGroup = group(a) - group(b) || a.rank - b.rank;
+      if (byGroup) return byGroup;
+      const sa = Date.parse(a.since);
+      const sb = Date.parse(b.since);
+      if (a.reason === "demoSoon" || a.reason === "followUpToday") return sa - sb; // by the clock
+      if (newerFirst(a.rank)) return sb - sa;
+      return createdAt(b.contactId) - createdAt(a.contactId) || sb - sa;
+    });
 }

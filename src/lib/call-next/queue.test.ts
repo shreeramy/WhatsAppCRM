@@ -50,8 +50,8 @@ describe("Call Next queue", () => {
       }),
     );
     expect(q.map((i) => [i.contactId, i.reason, i.tier])).toEqual([
-      ["2", "callRequested", "now"],
       ["3", "demoSoon", "now"],
+      ["2", "callRequested", "now"],
       ["4", "customerWaiting", "now"],
       ["1", "followUpOverdue", "now"],
       ["5", "noReply", "today"],
@@ -146,6 +146,53 @@ describe("Call Next queue", () => {
       }),
     );
     expect(q.map((i) => i.followUpTitle)).toEqual(["An hour ago", "Last week"]);
+  });
+
+  it("new uncalled leads come first, newest on top, even with no tag; old leads woken by a broadcast stay below", () => {
+    const day = 24 * 60;
+    const q = buildQueue(
+      base({
+        conversations: [
+          conv("1", { lead_created_at: ago(60 * day), last_message_sender: "customer", unread_count: 1, last_message_at: ago(1) }),
+          conv("2", { lead_created_at: ago(3 * day) }),
+          conv("3", { lead_created_at: ago(30) }),
+          conv("4", { lead_created_at: ago(40 * day) }),
+          conv("5", { lead_created_at: ago(2 * day) }),
+          conv("6", { lead_created_at: ago(50 * day) }),
+        ],
+        tags: [
+          { contact_id: "4", name: "No reply", added_at: ago(10) },
+          { contact_id: "5", name: "Price Sent", added_at: ago(500) },
+        ],
+        followUps: [
+          { id: "f6", contact_id: "6", conversation_id: "conv-6", type: "call", title: "Call back", due_at: ago(30) },
+        ],
+        outcomes: [{ contact_id: "5", outcome: "will_pay", created_at: ago(600) }],
+      }),
+    );
+    expect(q.map((i) => [i.contactId, i.reason])).toEqual([
+      ["3", "newLead"],
+      ["2", "newLead"],
+      ["1", "customerWaiting"],
+      ["6", "followUpOverdue"],
+      ["5", "priceSent"],
+      ["4", "noReply"],
+    ]);
+  });
+
+  it("a new lead is not offered as new once called, not a DSA, a candidate, or booked for later today", () => {
+    const q = buildQueue(
+      base({
+        conversations: ["1", "2", "3", "4"].map((id) => conv(id, { lead_created_at: ago(60) })),
+        tags: [
+          { contact_id: "2", name: "Lost: Not-DSA", added_at: ago(50) },
+          { contact_id: "3", name: "Walk-in candidate", added_at: ago(50) },
+        ],
+        followUps: [{ id: "f", contact_id: "4", conversation_id: "conv-4", type: "call", title: "Call back", due_at: inMin(120) }],
+        outcomes: [{ contact_id: "1", outcome: "will_pay", created_at: ago(30) }],
+      }),
+    );
+    expect(q.map((i) => [i.contactId, i.reason])).toEqual([["4", "followUpToday"]]);
   });
 
   it("carries the open deal value and the follow-up title", () => {

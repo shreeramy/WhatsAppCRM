@@ -2464,6 +2464,7 @@
       "not_interested": "Lead cerrado"
     },
     "reason": {
+      "newLead": "Nuevo contacto, llegó hace {ago}. Aún sin llamar",
       "followUpOverdue": "Seguimiento pendiente hace {ago}: {title}",
       "callRequested": "Pidió una llamada hace {ago}",
       "demoSoon": "Demo a las {at} — envía el enlace",
@@ -2476,6 +2477,7 @@
       "readyToBuy": "Vio el video y quiere comprar, hace {ago}"
     },
     "short": {
+      "newLead": "Nuevo contacto",
       "followUpOverdue": "Seguimiento tarde",
       "callRequested": "Pidió llamada",
       "demoSoon": "Demo pronto",

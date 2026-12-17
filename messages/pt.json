@@ -2464,6 +2464,7 @@
       "not_interested": "Lead encerrado"
     },
     "reason": {
+      "newLead": "Novo lead, chegou há {ago}. Ainda sem ligação",
       "followUpOverdue": "Follow-up atrasado há {ago}: {title}",
       "callRequested": "Pediu ligação há {ago}",
       "demoSoon": "Demo às {at} — envie o link",
@@ -2476,6 +2477,7 @@
       "readyToBuy": "Viu o vídeo e quer comprar, há {ago}"
     },
     "short": {
+      "newLead": "Novo lead",
       "followUpOverdue": "Follow-up atrasado",
       "callRequested": "Pediu ligação",
       "demoSoon": "Demo em breve",

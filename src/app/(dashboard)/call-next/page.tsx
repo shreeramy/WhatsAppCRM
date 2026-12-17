@@ -85,7 +85,7 @@ export default function CallNextPage() {
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/call-next${agent ? `?agent=${agent}` : ""}`);
+    const res = await fetch(`/api/call-next${agent ? `?agent=${agent}` : ""}`, { cache: "no-store" });
     const body = (await res.json().catch(() => null)) as QueueResponse | { error?: string } | null;
     if (!res.ok || !body || !("items" in body)) {
       toast.error((body as { error?: string } | null)?.error ?? t("loadFailed"));
@@ -105,7 +105,15 @@ export default function CallNextPage() {
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") void load();
     }, 60_000);
-    return () => clearInterval(timer);
+    // Coming back to the app or tab: show the latest order right away.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [load]);
 
   const queue = useMemo(

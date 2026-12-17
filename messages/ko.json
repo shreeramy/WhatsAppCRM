@@ -2464,6 +2464,7 @@
       "not_interested": "리드 종료"
     },
     "reason": {
+      "newLead": "새 리드, {ago} 전 유입. 아직 통화 안 함",
       "followUpOverdue": "{ago} 지연된 후속 조치: {title}",
       "callRequested": "{ago} 전에 통화 요청",
       "demoSoon": "{at} 데모 — 링크 보내기",
@@ -2476,6 +2477,7 @@
       "readyToBuy": "{ago} 전 영상 시청 후 구매 희망"
     },
     "short": {
+      "newLead": "새 리드",
       "followUpOverdue": "후속 지연",
       "callRequested": "통화 요청",
       "demoSoon": "곧 데모",

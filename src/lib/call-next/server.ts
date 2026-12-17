@@ -4,6 +4,7 @@ import { addContactTagIfAbsent } from "@/lib/contacts/tag-write";
 import { localParts, zonedTime } from "@/lib/flows/v2/logic";
 import {
   buildQueue,
+  CALL_BACK_TITLE,
   CALL_NEXT_NAMES,
   type Outcome,
   type QConversation,
@@ -45,12 +46,12 @@ export async function loadCallNext(db: SupabaseClient, accountId: string, agentI
   const [{ data: convRows, error: convErr }, { data: fuRows, error: fuErr }] = await Promise.all([
     db
       .from("conversations")
-      .select("id, contact_id, status, last_message_text, last_message_at, last_message_sender, unread_count, contact:contacts(name, phone)")
+      .select("id, contact_id, status, last_message_text, last_message_at, last_message_sender, unread_count, contact:contacts(name, phone, created_at)")
       .eq("account_id", accountId)
       .eq("assigned_agent_id", agentId)
       .neq("status", "closed")
       .order("last_message_at", { ascending: false })
-      .limit(500),
+      .limit(1000),
     db
       .from("follow_ups")
       .select("id, contact_id, conversation_id, type, title, due_at")
@@ -64,8 +65,8 @@ export async function loadCallNext(db: SupabaseClient, accountId: string, agentI
   if (fuErr) throw new Error(fuErr.message);
 
   const conversations: QConversation[] = ((convRows ?? []) as unknown as Array<
-    Omit<QConversation, "name" | "phone"> & { contact: { name: string | null; phone: string | null } | null }
-  >).map(({ contact, ...c }) => ({ ...c, name: contact?.name ?? null, phone: contact?.phone ?? null }));
+    Omit<QConversation, "name" | "phone"> & { contact: { name: string | null; phone: string | null; created_at: string } | null }
+  >).map(({ contact, ...c }) => ({ ...c, name: contact?.name ?? null, phone: contact?.phone ?? null, lead_created_at: contact?.created_at ?? null }));
   const followUps = (fuRows ?? []) as QFollowUp[];
 
   const contactIds = [...new Set([...conversations.map((c) => c.contact_id), ...followUps.map((f) => f.contact_id).filter((x): x is string => !!x)])];
@@ -94,8 +95,8 @@ export async function loadCallNext(db: SupabaseClient, accountId: string, agentI
       return (data ?? []) as QOutcome[];
     }),
     inChunks(extraIds, async (ids) => {
-      const { data } = await db.from("contacts").select("id, name, phone").in("id", ids);
-      return (data ?? []) as Array<{ id: string; name: string | null; phone: string | null }>;
+      const { data } = await db.from("contacts").select("id, name, phone, created_at").in("id", ids);
+      return (data ?? []) as Array<{ id: string; name: string | null; phone: string | null; created_at: string }>;
     }),
     db
       .from("call_outcomes")
@@ -231,7 +232,7 @@ export async function logOutcome(db: SupabaseClient, i: OutcomeInput): Promise<s
       break;
     }
     case "call_later": {
-      await addFollowUp(db, i, "call", "Call back", at!, deal?.id ?? null);
+      await addFollowUp(db, i, "call", CALL_BACK_TITLE, at!, deal?.id ?? null);
       done.push("call-back added");
       break;
     }
